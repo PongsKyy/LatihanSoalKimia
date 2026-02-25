@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sumatif Kimia Fase E - SMA Pesanggaran</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .quiz-container {
+            background-color: white; border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%; max-width: 800px; padding: 30px;
+            max-height: 90vh; overflow-y: auto; overflow-x: hidden;
+        }
+        .quiz-container::-webkit-scrollbar { width: 8px; }
+        .quiz-container::-webkit-scrollbar-thumb { background-color: #764ba2; border-radius: 10px; }
+        
+        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #f0f0f0; padding-bottom: 15px; }
+        .header h1 { font-size: 1.5rem; color: #4a4a4a; margin: 0; }
+        .header p { font-size: 0.9rem; color: #888; margin: 5px 0 0 0; }
+        
+        .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .question-number { font-weight: 600; color: #764ba2; font-size: 1.1rem; }
+        .question-type { background-color: #e0d4f5; color: #4a2b6e; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+        
+        .question-text { font-size: 1.05rem; margin-bottom: 20px; line-height: 1.6; white-space: pre-line; }
+        .instruction { font-size: 0.85rem; color: #dc3545; margin-bottom: 15px; font-style: italic; font-weight: 600; display: none; }
+        
+        /* Opsi PG Biasa & Kompleks */
+        .options-container { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn {
+            background-color: #f8f9fa; border: 2px solid #e9ecef; border-radius: 8px;
+            padding: 12px 15px; font-size: 0.95rem; text-align: left; cursor: pointer;
+            transition: all 0.2s ease; display: flex; align-items: flex-start;
+        }
+        .option-label { font-weight: 600; margin-right: 10px; min-width: 25px; }
+        .option-btn:hover { background-color: #e2e6ea; border-color: #dae0e5; }
+        .option-btn.selected { background-color: #e0d4f5; border-color: #764ba2; color: #4a2b6e; font-weight: 600; }
+        
+        /* UI Tarik Garis (Menjodohkan) */
+        .matching-wrapper {
+            position: relative; display: flex; justify-content: space-between;
+            gap: 20px; margin-bottom: 20px; display: none;
+        }
+        .match-col { display: flex; flex-direction: column; gap: 15px; width: 45%; z-index: 2; }
+        .match-box {
+            background: #fff; border: 2px solid #ced4da; border-radius: 8px;
+            padding: 12px; font-size: 0.9rem; text-align: center; cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: 0.2s;
+        }
+        .match-box:hover { border-color: #764ba2; }
+        .match-box.active { background-color: #e0d4f5; border-color: #764ba2; transform: scale(1.02); }
+        .match-box.connected { background-color: #d4edda; border-color: #28a745; color: #155724; }
+        
+        #match-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+
+        /* Navigation Buttons */
+        .btn-container { display: flex; gap: 15px; margin-top: 20px; }
+        .prev-btn, .next-btn {
+            color: white; border: none; border-radius: 8px;
+            padding: 12px 20px; font-size: 1rem; font-weight: 600; cursor: pointer;
+            width: 100%; transition: background 0.3s;
+        }
+        .prev-btn { background-color: #6c757d; }
+        .prev-btn:hover { background-color: #5a6268; }
+        .prev-btn:disabled { background-color: #e2e6ea; color: #aab2bd; cursor: not-allowed; }
+        .next-btn { background-color: #764ba2; }
+        .next-btn:hover { background-color: #5f3c82; }
+        
+        .result-container { text-align: center; display: none; }
+        .result-container h2 { font-size: 2rem; color: #764ba2; margin-bottom: 5px; }
+        #score-message { font-size: 1.1rem; font-weight: 600; color: #555; margin-bottom: 20px; }
+        .review-section { text-align: left; margin-top: 20px; border-top: 2px solid #f0f0f0; padding-top: 20px; }
+        .review-item { background-color: #fcfcfc; border: 1px solid #eaeaea; border-left: 4px solid #dc3545; padding: 15px; margin-bottom: 15px; border-radius: 5px; }
+        .review-item.correct-item { border-left-color: #28a745; }
+        .review-q { font-weight: 600; margin-bottom: 10px; font-size: 0.95rem; }
+        .review-ans { font-size: 0.9rem; margin: 5px 0; }
+        .wrong-ans { color: #dc3545; font-weight: 600; }
+        .correct-ans { color: #28a745; font-weight: 600; }
+        .restart-btn { background-color: #667eea; color: white; border: none; border-radius: 8px; padding: 12px 20px; font-size: 1rem; font-weight: 600; cursor: pointer; width: 100%; }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <div class="header">
+            <h1>Latihan PTS Genap Kimia</h1>
+            <p>SMA Negeri Pesanggaran - Kelas X Fase E</p>
+        </div>
+
+        <div id="question-area">
+            <div class="question-header">
+                <div class="question-number" id="q-number">Soal 1 / 25</div>
+                <div class="question-type" id="q-type">Pilihan Ganda</div>
+            </div>
+            <div class="question-text" id="q-text">Pertanyaan akan muncul di sini...</div>
+            <div class="instruction" id="q-instruction">*Pilih lebih dari satu jawaban yang benar!</div>
+            
+            <div class="options-container" id="options"></div>
+
+            <div class="matching-wrapper" id="matching-ui">
+                <svg id="match-svg"></svg>
+                <div class="match-col" id="left-match-col"></div>
+                <div class="match-col" id="right-match-col"></div>
+            </div>
+
+            <div class="btn-container">
+                <button class="prev-btn" id="prev-btn" onclick="prevQuestion()">Kembali</button>
+                <button class="next-btn" id="next-btn" onclick="nextQuestion()">Selanjutnya</button>
+            </div>
+        </div>
+
+        <div class="result-container" id="result-area">
+            <h2>Kuis Selesai! 🎉</h2>
+            <p>Skor Akhir Kamu:</p>
+            <h1 id="final-score" style="font-size: 3.5rem; margin: 10px 0; color: #4a2b6e;">0 / 25</h1>
+            <p id="score-message">Kerja bagus!</p>
+            <div class="review-section" id="review-section"></div>
+            <button class="restart-btn" onclick="restartQuiz()">Coba Lagi</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            // --- BAGIAN I: Pilihan Ganda Biasa (1-10) ---
+            { 
+                type: "mcq", qNum: "1", 
+                question: "Perhatikan persamaan reaksi berikut:\nAl(s) + H2SO4(aq) → Al2(SO4)3(aq) + H2(g)\n\nSetelah persamaan reaksi disetarakan, koefisien reaksi yang tepat untuk atom Al dan senyawa H2SO4 berturut-turut adalah...", 
+                options: ["1 dan 2", "2 dan 3", "3 dan 2", "2 dan 1", "3 dan 4"], answer: 1 
+            },
+            { 
+                type: "mcq", qNum: "2", 
+                question: "Penamaan senyawa kimia Fe2O3 sebagai 'Besi (II) oksida' dinyatakan salah menurut aturan IUPAC. Berdasarkan analisis perhitungan bilangan oksidasinya, alasan yang paling tepat adalah...", 
+                options: ["Karena oksigen selalu memiliki bilangan oksidasi -3", "Karena besi pada senyawa tersebut memiliki bilangan oksidasi +3", "Karena besi merupakan logam golongan alkali tanah", "Karena muatan total senyawa harus selalu +1", "Karena besi secara alami selalu memiliki biloks +2"], answer: 1 
+            },
+            { 
+                type: "mcq", qNum: "3", 
+                question: "Seorang siswa menyetarakan reaksi pembakaran gas metana menjadi:\nCH4 + O2 → CO2 + 2H2O\n\nEvaluasi kesalahan koefisien pada penyetaraan reaksi di atas adalah...", 
+                options: ["Koefisien senyawa CH4 seharusnya menjadi 2", "Koefisien senyawa CO2 seharusnya menjadi 2", "Jumlah atom O di ruas kiri (reaktan) kurang, koefisien O2 seharusnya 2", "Jumlah atom C di ruas kiri dan kanan belum sama", "Persamaan reaksi tersebut sudah setara dan tidak ada yang salah"], answer: 2 
+            },
+            { 
+                type: "mcq", qNum: "4", 
+                question: "Pemanfaatan nanomaterial seperti emas berukuran nano (nanogold) menunjukkan warna merah atau ungu ketika dilarutkan, sangat berbeda dari emas ukuran makro yang berwarna kuning keemasan. Prinsip dasar apa yang mendasari pemanfaatan ini?", 
+                options: ["Penurunan titik leleh pelarut saat ditambahkan zat lain", "Perubahan drastis pada sifat optik dan fisik materi ketika direduksi ke skala nano (1-100 nm)", "Penambahan zat warna sintetik kimia", "Berkurangnya jumlah proton dan neutron dalam inti atom emas", "Peningkatan massa atom secara signifikan"], answer: 1 
+            },
+            { 
+                type: "mcq", qNum: "5", 
+                question: "Penamaan senyawa biner kovalen P2O5 sebagai 'Difosfor pentaoksida' dibenarkan secara kaidah tata nama kimia. Alasan utamanya adalah...", 
+                options: ["Fosfor adalah logam transisi golongan kuat", "IUPAC mensyaratkan awalan Yunani (di=2, penta=5) untuk senyawa biner yang tersusun dari sesama nonlogam", "Senyawa tersebut merupakan senyawa ionik yang mengikat banyak oksigen", "Atom Oksigen bertindak sebagai kation utama penyumbang elektron", "Angka 2 dan 5 merepresentasikan jumlah isotop murni molekul"], answer: 1 
+            },
+            { 
+                type: "mcq", qNum: "6", 
+                question: "Senyawa CuCl dan CuCl2 merupakan dua jenis zat yang berbeda. Didasarkan pada perbedaan bilangan oksidasi logam transisinya, pasangan nama yang TEPAT untuk kedua senyawa tersebut secara berturut-turut adalah...", 
+                options: ["Tembaga klorida dan Tembaga diklorida", "Tembaga (II) klorida dan Tembaga (I) klorida", "Tembaga (I) klorida dan Tembaga (II) klorida", "Kalsium klorida dan Tembaga klorat", "Kuprum klorat dan Kuprum klorit"], answer: 2 
+            },
+            { 
+                type: "mcq", qNum: "7", 
+                question: "Perhatikan reaksi pembakaran gas propana berikut:\nC3H8 + O2 → CO2 + H2O\n\nSusunan koefisien reaksi yang tepat agar persamaan menjadi setara secara berturut-turut adalah...", 
+                options: ["1, 3, 3, 4", "1, 5, 3, 4", "2, 5, 4, 3", "1, 4, 3, 2", "2, 3, 5, 4"], answer: 1 
+            },
+            { 
+                type: "mcq", qNum: "8", 
+                question: "Kerusakan dan penipisan lapisan ozon (lubang ozon) di stratosfer utamanya disebabkan oleh gas klorofluorokarbon (CFC). Reaksi kimia dominan yang terjadi di atmosfer adalah...", 
+                options: ["CFC mengikat oksigen bebas untuk membentuk karbon dioksida", "Radiasi UV memecah CFC melepas radikal klorin (Cl) yang sangat reaktif dan menghancurkan molekul ozon (O3)", "CFC bereaksi dengan uap air menghasilkan fenomena hujan asam", "CFC menyerap panas bumi secara berlebihan menembus lapisan termosfer", "Reaksi pembakaran CFC menghasilkan endapan gas tebal penutup langit"], answer: 1 
+            },
+            { 
+                type: "mcq", qNum: "9", 
+                question: "Teknologi pencampuran bahan bakar minyak (BBM) agar dapat terbakar lebih sempurna guna menekan emisi gas mematikan Karbon Monoksida (CO) sangat selaras dengan prinsip Kimia Hijau yang ke-...", 
+                options: ["Mendesain proses kimia yang melibatkan kondisi aman terkendali", "Penggunaan pelarut reaktif yang tidak memicu toksisitas", "Mendesain produk bahan kimia yang mudah terdegradasi secara biologi", "Mencegah terbentuknya limbah atau polusi (pencegahan limbah)", "Menggunakan energi listrik secara efisien dan ramah"], answer: 3 
+            },
+            { 
+                type: "mcq", qNum: "10", 
+                question: "Dengan menganalisis bilangan oksidasi pada ion poliatomik sulfat (SO4^2-), penamaan seyawa yang paling tepat menurut IUPAC untuk rumus molekul Fe2(SO4)3 adalah...", 
+                options: ["Besi sulfat", "Besi (II) sulfat", "Besi (III) sulfat", "Dibesi trisulfat", "Besi sulfida padat"], answer: 2 
+            },
+
+            // --- BAGIAN II: Pilihan Ganda Kompleks (11-15) ---
+            { 
+                type: "complex", qNum: "11", 
+                question: "Diberikan beberapa kation dan anion pembentuk senyawa: Na+, Ca2+, Cl-, dan PO4^3-.\n\nManakah dari daftar berikut yang menunjukkan pasangan rumus kimia dan penamaan senyawa yang TEPAT? (Pilih dua atau lebih)", 
+                options: ["NaCl - Natrium klorida", "CaPO4 - Kalsium fosfat", "Ca3(PO4)2 - Kalsium fosfat", "Na2PO4 - Natrium fosfit", "CaCl2 - Kalsium (II) klorida"], answer: [0, 2] 
+            },
+            { 
+                type: "complex", qNum: "12", 
+                question: "Perhatikan reaksi pembakaran gas etana yang telah disetarakan berikut:\n2C2H6 + 7O2 → 4CO2 + 6H2O\n\nPernyataan yang BENAR mengenai total atom setelah proses penyetaraan adalah... (Pilih dua)", 
+                options: ["Total atom Karbon (C) di sisi reaktan (kiri) adalah 4", "Total atom Oksigen (O) di reaktan adalah 7", "Jumlah total molekul H2O yang dihasilkan berjumlah 4", "Jumlah molekul gas CO2 yang dihasilkan adalah 4", "Total atom Hidrogen (H) di produk adalah 6"], answer: [0, 3] 
+            },
+            { 
+                type: "complex", qNum: "13", 
+                question: "Berdasarkan sistem tata nama senyawa kimia, identifikasi kombinasi pasangan nama dan rumus senyawa yang TEPAT dari daftar berikut! (Pilih dua)", 
+                options: ["Dinitrogen monoksida - N2O", "Karbon monoksida - CO2", "Magnesium klorida - MgCl2", "Kalium sulfat - KSO4", "Aluminium oksida - AlO3"], answer: [0, 2] 
+            },
+            { 
+                type: "complex", qNum: "14", 
+                question: "Manakah pernyataan di bawah ini yang TEPAT dalam menganalisis reaksi kimia pada kehidupan sehari-hari? (Pilih jawaban benar lebih dari satu)", 
+                options: ["Reaksi fotosintesis pada tumbuhan adalah contoh reaksi endoterm karena menyerap energi dari cahaya matahari.", "Proses pengaratan (korosi) paku besi merupakan bentuk dekomposisi kimia yang berlangsung dalam hitungan detik.", "Pembakaran kayu sisa dan kertas bekas adalah representasi dari reaksi eksoterm yang melepaskan kalor.", "Reaksi netralisasi obat antasida dengan asam klorida lambung menghasilkan gas hidrogen murni yang mudah meledak.", "Pematangan buah merupakan contoh nyata reaksi kimia enzimatik alami."], answer: [0, 2, 4] 
+            },
+            { 
+                type: "complex", qNum: "15", 
+                question: "Industri manufaktur cat perlahan mulai mendesain produk cat berbahan dasar pelarut air (water-based) guna menggantikan pelarut organik (thinner/VOC).\n\nPernyataan yang BENAR terkait penerapan konkret prinsip 'Pencegahan Limbah' (Kimia Hijau) di industri ini adalah...", 
+                options: ["Langkah preventif mengurangi emisi uap beracun (VOC) langsung dari sumber bahannya.", "Mencegah dan mereduksi limbah gas buang berbahaya tanpa perlu menyiapkan alat pengolahan khusus di hilir.", "Sengaja meningkatkan daya toksik sisa cat agar bakteri cepat mati.", "Sistem air menambah tahapan pemurnian limbah pabrik yang memakan biaya lebih mahal.", "Lingkungan kerja menjadi relatif lebih minim risiko pernapasan bagi para pekerjanya."], answer: [0, 1, 4] 
+            },
+
+            // --- BAGIAN III: Menjodohkan (Tarik Garis) (16-20 digabung) ---
+            { 
+                type: "matching_lines", 
+                qNum: "16-20", 
+                question: "Klik kotak Konsep/Sebab (Kiri) lalu klik pasangan Definisi/Akibat (Kanan) yang paling sesuai dengan kaidah Kimia Hijau dan Penamaan Senyawa untuk menarik garis!",
+                left: [
+                    "1. Penggunaan Katalis Enzim Alam", 
+                    "2. Peningkatan Gas CO2 (Karbon Dioksida) Secara Global", 
+                    "3. Penerapan Partikel Nano ZnO atau TiO2 pada Produk Sunscreen", 
+                    "4. Tanda/Simbol (aq) dalam Persamaan Reaksi", 
+                    "5. Senyawa Logam Transisi CuO"
+                ],
+                right: [
+                    "D. Menunjukkan Wujud Zat Berupa Terlarut di Dalam Air (Aqueous)", 
+                    "B. Memicu Efek Rumah Kaca & Pemanasan Suhu Iklim Global", 
+                    "A. Menerapkan Prinsip Kimia Hijau (Efisiensi Energi & Reaksi)", 
+                    "E. Memiliki Nama Kimia Resmi 'Tembaga (II) Oksida'", 
+                    "C. Transparan & Tidak Meninggalkan Bekas/Noda Putih di Permukaan Kulit"
+                ],
+                // Logika kunci jawaban berpasangan: index kiri -> index kanan
+                // Kiri 0 (Katalis) -> Kanan 2 (A. Kimia Hijau)
+                // Kiri 1 (CO2) -> Kanan 1 (B. Pemanasan global)
+                // Kiri 2 (Nano Sunscreen) -> Kanan 4 (C. Transparan)
+                // Kiri 3 (Simbol aq) -> Kanan 0 (D. Terlarut dalam air)
+                // Kiri 4 (CuO) -> Kanan 3 (E. Tembaga (II) oksida)
+                answer: {0:2, 1:1, 2:4, 3:0, 4:3} 
+            },
+
+            // --- BAGIAN IV: Benar/Salah (21-25) ---
+            { 
+                type: "tf", qNum: "21", 
+                question: "Pernyataan Benar/Salah terkait penyetaraan dan jumlah atom:\nPada reaksi pembentukan air: 2H2 + O2 → 2H2O, jumlah total atom Hidrogen (H) yang terikat di sebelah kiri tanda panah (reaktan) adalah 2.", 
+                options: ["Benar (True)", "Salah (False)"], answer: 1 // Salah karena atom H = 2x2 = 4
+            },
+            { 
+                type: "tf", qNum: "22", 
+                question: "Pernyataan Benar/Salah terkait evaluasi reaksi:\nPersamaan reaksi pembentukan amonia: N2(g) + H2(g) → NH3(g) sudah merupakan persamaan reaksi kimia yang sepenuhnya setara.", 
+                options: ["Benar (True)", "Salah (False)"], answer: 1 // Salah, harusnya N2 + 3H2 -> 2NH3
+            },
+            { 
+                type: "tf", qNum: "23", 
+                question: "Pernyataan Benar/Salah terkait reaksi pengendapan dalam kehidupan sehari-hari:\nPada reaksi presipitasi AgNO3(aq) + NaCl(aq) → AgCl(s) + NaNO3(aq), kation Perak (Ag+) akan segera bergabung dengan anion Klorida (Cl-) dan membentuk endapan perak klorida padat di dasar tabung.", 
+                options: ["Benar (True)", "Salah (False)"], answer: 0 // Benar
+            },
+            { 
+                type: "tf", qNum: "24", 
+                question: "Pernyataan Benar/Salah terkait analisis senyawa reaksi netralisasi:\nDalam proses pencampuran penetralan antara larutan Asam Klorida (HCl) dan Natrium Hidroksida (NaOH), senyawa garam yang berhasil diendapkan dinamakan garam Natrium Hidroksida.", 
+                options: ["Benar (True)", "Salah (False)"], answer: 1 // Salah, menghasilkan Natrium Klorida (NaCl)
+            },
+            { 
+                type: "tf", qNum: "25", 
+                question: "Pernyataan Benar/Salah terkait wujud zat:\nPada reaksi netralisasi antara senyawa asam dan basa, produk sisa air (H2O) yang dihasilkan umumnya diberi simbol huruf wujud zat (aq) yang berarti dilarutkan.", 
+                options: ["Benar (True)", "Salah (False)"], answer: 1 // Salah, air seharusnya berwujud liquid (l)
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let userAnswers = new Array(quizData.length).fill(null);
+        let score = 0;
+        const labels = ['A', 'B', 'C', 'D', 'E'];
+
+        let selectedLeftMatch = null;
+        let matchConnections = {}; 
+
+        function loadQuestion() {
+            const q = quizData[currentQuestionIndex];
+            
+            // Format angka untuk label atas
+            let titleText = q.type === "matching_lines" ? `Soal 16-20 / 25` : `Soal ${q.qNum} / 25`;
+            document.getElementById('q-number').innerText = titleText;
+            document.getElementById('q-text').innerText = q.question;
+            
+            const nextBtn = document.getElementById('next-btn');
+            const prevBtn = document.getElementById('prev-btn');
+            
+            nextBtn.innerText = currentQuestionIndex === quizData.length - 1 ? "Selesaikan Ujian" : "Selanjutnya";
+            prevBtn.disabled = currentQuestionIndex === 0;
+            
+            const typeLabel = document.getElementById('q-type');
+            const instruction = document.getElementById('q-instruction');
+            const optionsContainer = document.getElementById('options');
+            const matchingUI = document.getElementById('matching-ui');
+            
+            optionsContainer.innerHTML = '';
+            optionsContainer.style.display = 'none';
+            matchingUI.style.display = 'none';
+            instruction.style.display = "none";
+
+            if (q.type === "matching_lines") {
+                typeLabel.innerText = "Tarik Garis (Menjodohkan)";
+                instruction.style.display = "block";
+                instruction.innerText = "*Klik 5 pasangan konsep kiri & kanan yang paling berhubungan!";
+                matchingUI.style.display = 'flex';
+                setupMatchingUI(q);
+            } else {
+                optionsContainer.style.display = 'flex';
+                if (q.type === "mcq") typeLabel.innerText = "Pilihan Ganda";
+                else if (q.type === "complex") {
+                    typeLabel.innerText = "Pilihan Ganda Kompleks";
+                    instruction.style.display = "block";
+                    instruction.innerText = "*Pilih dua jawaban atau lebih yang dirasa benar!";
+                    if(!userAnswers[currentQuestionIndex]) userAnswers[currentQuestionIndex] = [];
+                } else if (q.type === "tf") typeLabel.innerText = "Analisis Benar / Salah";
+
+                q.options.forEach((optText, index) => {
+                    const btn = document.createElement('button');
+                    btn.classList.add('option-btn');
+                    if (q.type === "tf") btn.innerHTML = `<span>${optText}</span>`;
+                    else btn.innerHTML = `<span class="option-label">${labels[index]}.</span> <span>${optText}</span>`;
+
+                    if (q.type === "complex") {
+                        if (userAnswers[currentQuestionIndex] && userAnswers[currentQuestionIndex].includes(index)) {
+                            btn.classList.add('selected');
+                        }
+                    } else {
+                        if (userAnswers[currentQuestionIndex] === index) {
+                            btn.classList.add('selected');
+                        }
+                    }
+                    btn.onclick = () => selectAnswer(index, q.type, btn);
+                    optionsContainer.appendChild(btn);
+                });
+            }
+        }
+
+        function selectAnswer(index, type, btnElement) {
+            const allBtns = document.getElementById('options').querySelectorAll('.option-btn');
+            if (type === "complex") {
+                const ansArray = userAnswers[currentQuestionIndex];
+                const i = ansArray.indexOf(index);
+                if (i > -1) { ansArray.splice(i, 1); btnElement.classList.remove('selected'); }
+                else { ansArray.push(index); btnElement.classList.add('selected'); }
+            } else {
+                userAnswers[currentQuestionIndex] = index;
+                allBtns.forEach(b => b.classList.remove('selected'));
+                btnElement.classList.add('selected');
+            }
+        }
+
+        function setupMatchingUI(q) {
+            const leftCol = document.getElementById('left-match-col');
+            const rightCol = document.getElementById('right-match-col');
+            leftCol.innerHTML = ''; rightCol.innerHTML = '';
+            
+            if(!userAnswers[currentQuestionIndex]) userAnswers[currentQuestionIndex] = {};
+            matchConnections = userAnswers[currentQuestionIndex];
+            selectedLeftMatch = null;
+
+            q.left.forEach((text, i) => {
+                const box = document.createElement('div');
+                box.className = 'match-box left-box';
+                box.id = `left-box-${i}`;
+                box.innerText = text;
+                if(matchConnections[i] !== undefined) box.classList.add('connected');
+                box.onclick = () => handleLeftClick(i);
+                leftCol.appendChild(box);
+            });
+
+            q.right.forEach((text, i) => {
+                const box = document.createElement('div');
+                box.className = 'match-box right-box';
+                box.id = `right-box-${i}`;
+                box.innerText = text;
+                if(Object.values(matchConnections).includes(i)) box.classList.add('connected');
+                box.onclick = () => handleRightClick(i);
+                rightCol.appendChild(box);
+            });
+
+            setTimeout(drawLines, 50); 
+        }
+
+        function handleLeftClick(index) {
+            document.querySelectorAll('.left-box').forEach(b => b.classList.remove('active'));
+            selectedLeftMatch = index;
+            document.getElementById(`left-box-${index}`).classList.add('active');
+        }
+
+        function handleRightClick(index) {
+            if (selectedLeftMatch === null) return; 
+            
+            for (let key in matchConnections) {
+                if (matchConnections[key] === index) delete matchConnections[key];
+            }
+            
+            matchConnections[selectedLeftMatch] = index;
+            userAnswers[currentQuestionIndex] = matchConnections;
+            
+            selectedLeftMatch = null;
+            document.querySelectorAll('.left-box').forEach(b => {
+                b.classList.remove('active');
+                if(matchConnections[b.id.split('-')[2]] !== undefined) b.classList.add('connected');
+                else b.classList.remove('connected');
+            });
+            document.querySelectorAll('.right-box').forEach(b => {
+                if(Object.values(matchConnections).includes(parseInt(b.id.split('-')[2]))) b.classList.add('connected');
+                else b.classList.remove('connected');
+            });
+            
+            drawLines();
+        }
+
+        function drawLines() {
+            const svg = document.getElementById('match-svg');
+            if(!svg) return;
+            svg.innerHTML = '';
+            const wrapperRect = document.getElementById('matching-ui').getBoundingClientRect();
+
+            for (let leftIndex in matchConnections) {
+                const rightIndex = matchConnections[leftIndex];
+                const leftBox = document.getElementById(`left-box-${leftIndex}`);
+                const rightBox = document.getElementById(`right-box-${rightIndex}`);
+                
+                if (leftBox && rightBox) {
+                    const lRect = leftBox.getBoundingClientRect();
+                    const rRect = rightBox.getBoundingClientRect();
+                    
+                    const x1 = lRect.right - wrapperRect.left;
+                    const y1 = lRect.top + lRect.height/2 - wrapperRect.top;
+                    const x2 = rRect.left - wrapperRect.left;
+                    const y2 = rRect.top + rRect.height/2 - wrapperRect.top;
+
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+                    line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+                    line.setAttribute('stroke', '#28a745'); line.setAttribute('stroke-width', '3');
+                    svg.appendChild(line);
+                }
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (quizData[currentQuestionIndex].type === 'matching_lines') drawLines();
+        });
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                loadQuestion();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < quizData.length - 1) {
+                currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function arraysEqual(a, b) {
+            if (!a || !b) return false;
+            if (a.length !== b.length) return false;
+            let sortedA = [...a].sort(), sortedB = [...b].sort();
+            for (let i = 0; i < sortedA.length; ++i) { if (sortedA[i] !== sortedB[i]) return false; }
+            return true;
+        }
+
+        function showResult() {
+            document.getElementById('question-area').style.display = 'none';
+            document.getElementById('result-area').style.display = 'block';
+            const reviewSection = document.getElementById('review-section');
+            reviewSection.innerHTML = '<h3>Review Jawaban Kamu:</h3>';
+            
+            score = 0;
+
+            quizData.forEach((q, index) => {
+                const uAns = userAnswers[index];
+                
+                // Cek Review Tarik Garis (Menjodohkan) bernilai total 5 Poin
+                if (q.type === "matching_lines") {
+                    let matchingScore = 0;
+                    let detailHTML = `<div class="review-q">Soal 16-20: Analisis Menjodohkan (Tarik Garis)</div>`;
+                    
+                    for(let i=0; i<5; i++) {
+                        let isPairCorrect = uAns && uAns[i] === q.answer[i];
+                        if(isPairCorrect) { matchingScore++; score++; }
+                        
+                        let userAnsText = (uAns && uAns[i] !== undefined) ? q.right[uAns[i]] : "Belum terisi";
+                        let correctAnsText = q.right[q.answer[i]];
+                        
+                        detailHTML += `
+                            <div style="margin-bottom: 8px; font-size: 0.9rem;">
+                                <b>Pasangan dari Konsep:</b> ${q.left[i]} <br>
+                                <b>Jawaban Kamu:</b> <span class="${isPairCorrect ? 'correct-ans' : 'wrong-ans'}">${userAnsText} ${isPairCorrect ? '✅' : '❌'}</span><br>
+                                ${!isPairCorrect ? `<b>Kunci Benar:</b> <span class="correct-ans">${correctAnsText}</span>` : ''}
+                            </div>
+                            <hr style="border: 0.5px solid #eee;">
+                        `;
+                    }
+                    
+                    const item = document.createElement('div');
+                    item.className = `review-item ${matchingScore === 5 ? 'correct-item' : ''}`;
+                    item.innerHTML = detailHTML;
+                    reviewSection.appendChild(item);
+                    return; 
+                }
+
+                // Cek Review Soal Biasa bernilai 1 Poin per Soal
+                let isCorrect = false;
+                let userText = "", correctText = "";
+
+                if (q.type === "complex") {
+                    isCorrect = arraysEqual(uAns, q.answer);
+                    userText = uAns && uAns.length > 0 ? uAns.sort().map(i => `${labels[i]}`).join(', ') : "Dilewati (Kosong)";
+                    correctText = q.answer.sort().map(i => `${labels[i]}`).join(', ');
+                } else {
+                    isCorrect = uAns === q.answer;
+                    if (q.type === "tf") {
+                        userText = uAns !== null ? q.options[uAns] : "Dilewati (Kosong)";
+                        correctText = q.options[q.answer];
+                    } else {
+                        userText = uAns !== null ? `${labels[uAns]}` : "Dilewati (Kosong)";
+                        correctText = `${labels[q.answer]}`;
+                    }
+                }
+
+                if (isCorrect) score++;
+
+                const item = document.createElement('div');
+                item.className = `review-item ${isCorrect ? 'correct-item' : ''}`;
+                item.innerHTML = `
+                    <div class="review-q">Soal ${q.qNum}. ${q.question}</div>
+                    <div class="review-ans">Jawaban Kamu: <span class="${isCorrect ? 'correct-ans' : 'wrong-ans'}">${userText} ${isCorrect ? '✅' : '❌'}</span></div>
+                    ${!isCorrect ? `<div class="review-ans">Kunci Benar: <span class="correct-ans">${correctText}</span></div>` : ''}
+                `;
+                reviewSection.appendChild(item);
+            });
+
+            document.getElementById('final-score').innerText = `${score} / 25`;
+            const msgEl = document.getElementById('score-message');
+            
+            if (score === 25) msgEl.innerText = "Sempurna! Chemistry kamu udah mantap banget! 🌟";
+            else if (score >= 18) msgEl.innerText = "Keren boss! Pemahaman reaksimu udah lumayan kuat. 👍";
+            else msgEl.innerText = "Tetap semangat boloo! Ayo pelajari letak salahnya di bawah. 💪";
+            
+            window.scrollTo(0, 0);
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            userAnswers = new Array(quizData.length).fill(null);
+            score = 0;
+            document.getElementById('question-area').style.display = 'block';
+            document.getElementById('result-area').style.display = 'none';
+            loadQuestion();
+        }
+
+        loadQuestion();
+    </script>
+</body>
+</html>
